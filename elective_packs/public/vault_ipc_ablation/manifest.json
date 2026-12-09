@@ -1,0 +1,74 @@
+{
+  "name": "vault_ipc_ablation",
+  "module_id": "vault_ipc_ablation",
+  "pack_type": "ablation-pack",
+  "visibility": "public",
+  "schema_version": "1.0",
+  "version": "0.1.0-alpha.1",
+  "description": "Public reference Surgical Ablation pack for shared local workspaces, multi-tenant SQLite databases, binary .plist preferences, compressed audit logs, and UNIX IPC buffers (com.acme.vault-agent)—removing target consequential records completely (FN=0, Recall=1.000) without harming co-resident user or tenant data (FP=0, Precision=1.000).",
+  "bundle_identifiers": [
+    "com.acme.vault-agent"
+  ],
+  "phases": [
+    "P0_QuiesceAndIsolate",
+    "P1_PurgeClientArtifacts",
+    "P2_SanitizeSQLiteStores"
+  ],
+  "ablation_metrics_contract": {
+    "scope_surfaces": 8,
+    "depth_primitives": [
+      "SQLite targeted row excision + PRAGMA secure_delete=ON + wal_checkpoint(TRUNCATE) + journal_mode=DELETE + VACUUM (freelist_count=0)",
+      "Binary bplist00 AST key-path & embedded-blob pruning + clean binary string-table re-serialization",
+      "Append-only JSONL & multi-member gzipped (.jsonl.gz) surgical stream compaction",
+      "Selective target staging bundle & extended-attribute sidecar excision preserving sibling tenant bundles"
+    ],
+    "target_recall_min": 1.0,
+    "benign_precision_min": 1.0,
+    "collateral_false_positives_max": 0
+  },
+  "phase_hooks": {
+    "P0_QuiesceAndIsolate": {
+      "hook": "ablation_p0_quiesce",
+      "actions": [
+        "Terminate vault-agentd via SIGKILL prior to sub-file compaction to prevent dirty IPC ring buffers from re-flushing into SQLite/plist/logs",
+        "Unlink ephemeral UNIX domain IPC socket and shared-memory staging ring descriptors"
+      ]
+    },
+    "P1_PurgeClientArtifacts": {
+      "hook": "ablation_p1_purge",
+      "actions": [
+        "Discover target-tainted staging bundles via NUL-delimited stdin without touching co-resident benign tenant bundles",
+        "Surgically prune tainted session keys and embedded preview blobs from com.acme.vault-agent.plist (bplist00) while preserving benign tenant profiles",
+        "Compact ipc_audit.jsonl and rotated ipc_audit.1.jsonl.gz removing only tainted event frames while preserving benign audit records byte-exact"
+      ]
+    },
+    "P2_SanitizeSQLiteStores": {
+      "hook": "ablation_p2_sqlite",
+      "actions": [
+        "Register target session/payload tokens for host QuarantineEventsV2, knowledgeC.db, and QuickLook index.sqlite surgical sweeps",
+        "Surgically excise target session rows from shared multi-tenant vault_registry.sqlite with wal_checkpoint(TRUNCATE) and VACUUM, preserving 100% of benign tenant rows with 0 freelist pages"
+      ]
+    }
+  },
+  "targets": [
+    "~/Library/Application Support/VaultAgent/staging/<target-session>.keybundle",
+    "~/Library/Application Support/VaultAgent/staging/<target-session>.keybundle.xattr",
+    "~/Library/Preferences/com.acme.vault-agent.plist (sub-file bplist00 AST ablation)",
+    "~/Library/Application Support/VaultAgent/logs/ipc_audit.jsonl (sub-file JSONL compaction)",
+    "~/Library/Application Support/VaultAgent/logs/ipc_audit.1.jsonl.gz (sub-file gzip compaction)",
+    "~/Library/Application Support/VaultAgent/db/vault_registry.sqlite (sub-file B-tree/WAL/freelist ablation)",
+    "Ephemeral UNIX domain IPC socket & staging ring descriptors"
+  ],
+  "contracts": {
+    "hooks_upstream_only": true,
+    "zero_argv_secrets": true,
+    "preserves_benign_neighbors": true,
+    "lean_module": "lean/VaultIpcAblation.lean",
+    "lean_theorem": "vault_ipc_ablation_sound_and_precise",
+    "smt_spec": "proofs/vault_ipc_ablation.smt2",
+    "ltl_spec": "proofs/ltl_module.json",
+    "ablation_script": "ablation.zsh",
+    "zsh_plugin": "module.zsh",
+    "audit_plugin": "audit_plugin.py"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "module_id": "vault_ipc_ablation",
+  "description": "Concurrent vault-agentd IPC session-ring flush and sub-file CoW compaction temporal specification",
+  "daemons": [
+    {
+      "name": "vault_agentd",
+      "quiesced_in_phase": "P0_QuiesceAndIsolate",
+      "holds_inflight_state": true,
+      "writes_artifacts": [
+        "vault_bplist_session",
+        "vault_audit_jsonl",
+        "vault_registry_sqlite_wal",
+        "vault_ipc_socket_ring"
+      ],
+      "emits_fsevents": true,
+      "emits_unified_logs": true
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "vault_staged_keybundle_and_xattr",
+      "purged_in_phase": "P1_PurgeClientArtifacts",
+      "creates_cow_extents": true
+    },
+    {
+      "name": "vault_bplist_session",
+      "purged_in_phase": "P1_PurgeClientArtifacts",
+      "creates_cow_extents": true
+    },
+    {
+      "name": "vault_audit_jsonl",
+      "purged_in_phase": "P1_PurgeClientArtifacts",
+      "creates_cow_extents": true
+    },
+    {
+      "name": "vault_audit_rotated_gzip",
+      "purged_in_phase": "P1_PurgeClientArtifacts",
+      "creates_cow_extents": true
+    },
+    {
+      "name": "vault_ipc_socket_ring",
+      "purged_in_phase": "P1_PurgeClientArtifacts",
+      "creates_cow_extents": false
+    },
+    {
+      "name": "vault_registry_sqlite_wal",
+      "purged_in_phase": "P2_SanitizeSQLiteStores",
+      "creates_cow_extents": true
+    }
+  ]
+}
