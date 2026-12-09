@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.zsh text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.lean text eol=lf
+*.smt2 text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+Makefile text eol=lf

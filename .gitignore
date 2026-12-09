@@ -1,0 +1,31 @@
+# Private elective ablation packs (strictly excluded from core main branch; public packs under elective_packs/public/ are tracked)
+elective_packs/private/
+
+# Lean 4 / Lake build artifacts
+lean/.lake/
+.lake/
+lean/lake-manifest.json
+lake-manifest.json
+
+# Python bytecode and caches
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Zsh completion dumps
+.zcompdump*
+
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Temporary and editor swap files
+/tmp/
+tmp/
+*.tmp*
+*.swp
+*.swo
+*~
