@@ -1,0 +1,50 @@
+name: Public Surgical Ablation Pack Proposal
+description: Propose a domain-general public surgical ablation pack under elective_packs/public/
+title: "[Ablation Pack]: "
+labels: ["ablation-pack", "enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Propose a new upload-safe surgical ablation pack for `elective_packs/public/<pack_name>/`. Note: environment-specific or restricted client packs belong strictly in local gitignored `elective_packs/private/` and must not be proposed here.
+
+  - type: input
+    id: pack_name
+    attributes:
+      label: Proposed Pack Identifier
+      description: Snake-case directory name under elective_packs/public/.
+      placeholder: "sqlite_keychain_staging_ablation"
+    validations:
+      required: true
+
+  - type: textarea
+    id: functional_scope
+    attributes:
+      label: Functional Scope & Target Surfaces
+      description: List the processes, IPC channels, SQLite stores, binary plists, structured logs, caches, and sidecars covered across P0, P1, and P2.
+    validations:
+      required: true
+
+  - type: textarea
+    id: depth_and_precision
+    attributes:
+      label: Sub-File Excision Depth & Benign State Preserved (FP = 0)
+      description: Explain how target records are surgically excised at sub-file depth while preserving co-resident benign tenant/user data byte-intact.
+    validations:
+      required: true
+
+  - type: textarea
+    id: verification_plan
+    attributes:
+      label: Proof & Sandbox Benchmark Plan
+      description: Outline the Lean 4 ValidAblationPack proof, Z3 dual unsat obligations, LTL daemon race model, and confusion-matrix test cases.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: pack_hygiene
+    attributes:
+      label: Public Pack Eligibility
+      options:
+        - label: The proposed pack is domain-general, uses synthetic test fixtures only, and works under both full (P0..P7) and EXCLUDE_P7=1 (P0..P6) build profiles.
+          required: true

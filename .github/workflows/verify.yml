@@ -1,0 +1,83 @@
+name: macOS Forensic & Ablation Verification
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify-macos:
+    name: Verify Core, Public Ablation Pack & EXCLUDE_P7=1 Profile
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Assert private ablation packs are untracked and absent
+        shell: zsh {0}
+        run: |
+          if git ls-files --error-unmatch elective_packs/private >/dev/null 2>&1; then
+            print -u2 "[FAIL] elective_packs/private must never be tracked on main."
+            exit 1
+          fi
+          if [[ -d elective_packs/private ]] && [[ -n "$(ls -A elective_packs/private 2>/dev/null)" ]]; then
+            print -u2 "[FAIL] elective_packs/private is non-empty in CI checkout."
+            exit 1
+          fi
+          print "[PASS] elective_packs/private isolation verified."
+
+      - name: Install Z3 SMT solver via Homebrew
+        shell: zsh {0}
+        run: |
+          if ! command -v z3 >/dev/null 2>&1; then
+            brew install z3
+          fi
+          z3 --version
+
+      - name: Install Elan & Lean 4 toolchain
+        shell: zsh {0}
+        run: |
+          if ! command -v lake >/dev/null 2>&1; then
+            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+            echo "${HOME}/.elan/bin" >> "${GITHUB_PATH}"
+            export PATH="${HOME}/.elan/bin:${PATH}"
+          fi
+          Toolchain="$(tr -d '[:space:]' < lean/lean-toolchain)"
+          elan toolchain install "${Toolchain}"
+          lake --version
+
+      - name: Run full 6-pillar verification suite (make verify)
+        shell: zsh {0}
+        run: |
+          export PATH="${HOME}/.elan/bin:/opt/homebrew/bin:${PATH}"
+          make verify
+
+      - name: Verify standalone EXCLUDE_P7=1 host-disk-safe binary (make build-no-p7)
+        shell: zsh {0}
+        run: |
+          export PATH="${HOME}/.elan/bin:/opt/homebrew/bin:${PATH}"
+          make build-no-p7
+          python3 scripts/verify_lean_manifest.py --require-compiled-no-p7 lean/.lake/build/bin/obliterate-lean
+          if lean/.lake/build/bin/obliterate-lean --emit-json | grep -q "P7_CryptographicKeyDestruction"; then
+            print -u2 "[FAIL] P7_CryptographicKeyDestruction leaked into EXCLUDE_P7=1 JSON manifest."
+            exit 1
+          fi
+          if lean/.lake/build/bin/obliterate-lean --emit-commands live-surgical | grep -q "P7_CryptographicKeyDestruction"; then
+            print -u2 "[FAIL] P7_CryptographicKeyDestruction leaked into EXCLUDE_P7=1 command stream."
+            exit 1
+          fi
+          print "[PASS] EXCLUDE_P7=1 compile-time control-flow exclusion verified."

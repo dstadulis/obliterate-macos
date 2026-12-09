@@ -1,0 +1,69 @@
+name: macOS / APFS Forensic Remanence Vector Report
+description: Report an unmodeled macOS metadata, cache, SQLite, APFS, or NVMe data-remanence vector
+title: "[Vector]: "
+labels: ["forensic-surface", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report a concrete macOS, APFS, SQLite, IPC, or SSD storage location where residual bytes or metadata could survive sanitization. **Do not include real keys, seed phrases, or private operational data**—use synthetic test strings only.
+
+  - type: input
+    id: macos_env
+    attributes:
+      label: macOS Version & Hardware Architecture
+      description: Specify macOS release, Apple Silicon (M1-M4) or Intel T2, and FileVault status.
+      placeholder: "macOS 15.x, Apple M3 Pro, APFS FileVault Enabled"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: phase_mapping
+    attributes:
+      label: Canonical Protocol Phase Affected
+      options:
+        - P0_QuiesceAndIsolate (Daemons, open FDs, pasteboard, network)
+        - P1_PurgeClientArtifacts (Payload, staging, plists, structured logs)
+        - P2_SanitizeSQLiteStores (SQLite rows, freelist pages, WAL/SHM)
+        - P3_PurgeOSIndexesAndCaches (Spotlight, QuickLook, Finder, Biome, Autosave)
+        - P4_PurgeSystemLogsAndFSEvents (Unified Logs tracev3, .fseventsd)
+        - P5_DeleteAPFSSnapshots (Local snapshots, kernel extent reaper)
+        - P6_ReclaimSwapAndFreeSpace (sleepimage, swapfile, APFS CoW extents, nx_superblock)
+        - P7_CryptographicKeyDestruction (VEK, SEP Media Key, DRAM decay)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: adversary_tier
+    attributes:
+      label: Minimum Adversary Tier Required to Exploit Vector
+      options:
+        - "Tier 1: Unlocked APFS Container Examiner (live-surgical)"
+        - "Tier 2: Physical NAND Chip-Off + SEP Lab Examiner (crypto-obliterate)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: storage_mechanics
+    attributes:
+      label: Storage Path, Binary Format & Remanence Mechanism
+      description: Describe the filesystem path or block structure, daemon writer, and why naive deletion or existing phases leave recoverable bytes.
+      placeholder: "/var/folders/.../com.apple.QuickLook.thumbnailcache/thumbnails.data — raw bitmap frames retained after file unlink..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: sandbox_repro
+    attributes:
+      label: Synthetic Sandbox Reproduction
+      description: Steps or Python snippet using synthetic test vectors inside a temporary directory showing residual detection via auditor/forensic_audit.py.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: opsec_confirm
+    attributes:
+      label: Submission Hygiene
+      options:
+        - label: This report uses exclusively synthetic test data and contains zero real secrets or personal/organizational identifiers.
+          required: true
